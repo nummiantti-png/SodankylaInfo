@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sodankylä Info</title>
+<style>
+:root{--bg:#eef3f8;--card:#fff;--tx:#1b2733;--mut:#64748b;--ln:#e2e8f0;--ok:#16a34a;--no:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1620;--card:#172230;--tx:#e6edf5;--mut:#93a4b8;--ln:#27384b}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(135deg,#0f2a4a,#1d4e89 55%,#2a9d8f);color:#fff;padding:28px 18px 34px;text-align:center}
+header h1{margin:0;font-size:2rem}header p{margin:6px 0 0;opacity:.9}
+#clock{font-size:1.1rem;margin-top:10px;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:-18px auto 30px;padding:0 14px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.08);overflow:hidden;border-top:5px solid var(--c)}
+.card.wide{grid-column:1/-1}
+.card h2{margin:0;padding:14px 16px;font-size:1.15rem;display:flex;align-items:center;gap:10px}
+.ic{width:36px;height:36px;border-radius:10px;background:var(--c);display:grid;place-items:center;font-size:1.2rem}
+.body{padding:0 16px 14px}
+.item{padding:10px 0;border-top:1px solid var(--ln)}
+.item a{color:inherit;text-decoration:none;font-weight:600}.item a:hover{text-decoration:underline}
+.m{color:var(--mut);font-size:.85rem;margin-top:2px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.75rem;font-weight:700;color:#fff;margin-left:6px;white-space:nowrap}
+.open{background:var(--ok)}.closed{background:var(--no)}.chk{background:#d97706}
+details summary{cursor:pointer;list-style:none}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px}
+td{padding:2px 4px}tr.today{font-weight:700;background:rgba(42,157,143,.15)}
+.date{display:inline-block;min-width:54px;text-align:center;background:var(--c);color:#fff;border-radius:10px;padding:4px 6px;margin-right:10px;font-weight:700;font-size:.85rem}
+.ev{display:flex;align-items:center}
+.btn{display:inline-block;margin-top:8px;padding:7px 12px;border-radius:10px;background:var(--c);color:#fff;text-decoration:none;font-size:.85rem;font-weight:600}
+.empty{color:var(--mut);padding:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.chip{border:1px solid var(--ln);background:none;color:var(--tx);border-radius:99px;padding:4px 10px;font-size:.8rem;cursor:pointer}.chip.on{background:var(--c);color:#fff;border-color:var(--c)}.src{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:6px;color:#fff;margin-right:6px}.lunch{font-size:.85rem;margin-top:3px;color:var(--tx)}.sos{background:#dc2626;color:#fff;text-align:center;padding:8px;font-weight:700}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:0 14px 24px}
+</style>
+</head>
+<body>
+<div class="sos">🚨 Hätätilanteessa soita 112</div>
+<header>
+  <h1>🧭 Sodankylä Info</h1>
+  <p>Tapahtumat · uutiset · lounas · aukioloajat · bussit</p>
+  <div id="clock"></div>
+</header>
+<main>
+  <section class="card wide" style="--c:#e76f51"><h2><span class="ic">🎉</span>Tapahtumat – seuraavat 4 viikkoa</h2><div class="body"><div class="chips" id="chips"></div></div><div class="body" id="events"></div></section>
+  <section class="card" style="--c:#2a9d8f"><h2><span class="ic">📰</span>Tuoreimmat uutiset</h2><div class="body" id="news"><div class="empty">Ladataan…</div></div></section>
+  <section class="card" style="--c:#e9a100"><h2><span class="ic">🚌</span>Bussit tänään</h2><div class="body" id="buses"></div></section>
+  <section class="card" style="--c:#3b82f6"><h2><span class="ic">🛒</span>Kaupat ja palvelut</h2><div class="body" id="shops"></div></section>
+  <section class="card wide" style="--c:#f97316"><h2><span class="ic">🍽️</span>Lounas, ravintolat ja kahvilat</h2><div class="body" id="food"></div></section>
+  <section class="card" style="--c:#d946ef"><h2><span class="ic">🏥</span>Terveysasemat ja päivystys</h2><div class="body" id="health"></div></section>
+</main>
+<footer>Aukiolo- ja aikataulutiedot voivat muuttua (pyhät, poikkeusajat). Tarkista oranssilla "tarkista"-merkityt tiedot palvelun omilta sivuilta.</footer>
+
+<script>
+/* ====== MUOKATTAVAT TIEDOT ====== */
+// Tapahtumat: d = alkupäivä "YYYY-MM-DD", e = loppupäivä (valinn.), t = kellonaika, cat = kirppis|myyjaiset|esitys|konsertti|ulkoilma|kirkko|elokuva|nayttely|muu
+// Lisää tapahtumia tähän tai tiedostoon events.json (samassa kansiossa, sama muoto). Sivu näyttää vain seuraavat 28 päivää.
+const EVENTS=[
+ {d:"2026-12-10",t:"12:00",cat:"kirkko",title:"Kehitysvammaisten joulukirkko",place:"Uusi kirkko, Papintie 2",url:"https://www.sodankylanseurakunta.fi/"},
+ {d:"2026-06-21",e:"2026-12-30",cat:"nayttely",title:"Valokuvanäyttely: Sisäinen vaellus",place:"Lapintie 21 (Hotel Sodankylä)",note:"Maksuton",url:"https://www.tapahtumienlappi.fi/fi-FI"},
+ {d:"2026-09-29",e:"2027-05-29",cat:"nayttely",title:"Lapin kultahistoria -näyttely",place:"Tankavaarantie 11",url:"https://www.tapahtumienlappi.fi/fi-FI"}
+];
+const CATS={kirppis:["🛍️","Kirppikset"],myyjaiset:["🎄","Myyjäiset"],esitys:["🎭","Esitykset"],konsertti:["🎵","Konsertit"],ulkoilma:["🌲","Ulkoilma"],kirkko:["⛪","Kirkko"],elokuva:["🎬","Elokuvat"],nayttely:["🖼️","Näyttelyt"],muu:["📌","Muut"]};
+const EV_LINKS=[["Tapahtumien Lappi","https://www.tapahtumienlappi.fi/fi-FI/topic/5fca0cbae8de9c4a48bc8c4e"],["Seurakunta","https://www.sodankylanseurakunta.fi/"],["Kunnan ajankohtaiset","https://www.sodankyla.fi/ajankohtaista/"],["Lapinsuu (elokuvat)","https://www.lapinkansa.fi/aihe/elokuvateatteri-lapinsuu/31168"]];
+// Ravintolat: h = aukioloajat (null = ei tiedossa), l = lounas {d:[päivät 1=ma..7=su], t:[alku,loppu]} tai null, v = vahvistettu
+const ALL=[[8,21],[8,21],[8,21],[8,21],[8,21],[8,21],[8,21]];
+const FOOD=[
+ {i:"🍽️",n:"Hotel Sodankylä – ravintola (Lapintie 21)",h:null,l:{d:[1,2,3,4,5,6,7],t:null},v:false,note:"Lounas ja illallinen avoinna talvikaudella 12.12.2026–13.3.2027",url:"https://sodankylahotel.fi/en/winter-season-dining/"},
+ {i:"🍸",n:"Hotel Sodankylä Lobby Bar",h:[[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5]],l:null,v:true},
+ {i:"🍲",n:"Ravintola RuusuSuola",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
+ {i:"⛽",n:"Neste Alatalo (lounas)",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
+ {i:"🥘",n:"Niesta Catering (lounas)",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
+ {i:"🛋️",n:"Olohuone Tähti (Jäämerentie 11 B)",h:[null,[14,21],[14,21],[14,21],[14,24],[14,24],null],l:null,v:true,t:"050 434 8408"}
+];
+// Aukiolot: h = [ma,ti,ke,to,pe,la,su], kukin [alku,loppu] tai null (kiinni). v:false = ei vahvistettu
+const A=[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]];
+const SHOPS=[
+ {n:"S-market Sodankylä",h:A,v:false},
+ {n:"K-Supermarket Sodankylä",h:[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]],v:false},
+ {n:"Lidl Sodankylä",h:[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]],v:false},
+ {n:"Alko Sodankylä",h:[[10,18],[10,18],[10,18],[10,18],[10,18],[10,16],null],v:false},
+ {n:"Sodankylän apteekki",h:[[9,17],[9,17],[9,17],[9,17],[9,17],null,null],v:false}
+];
+const HEALTH=[
+ {n:"Sopukan akuuttiklinikka (Karistamontie 4)",h:[[8,21],[8,21],[8,21],[8,21],[8,21],[8,21],[8,21]],v:true,t:"016 860 4840"},
+ {n:"Sodankylän terveysasema (vastaanotto)",h:[[8,16],[8,16],[8,16],[8,16],[8,16],null,null],v:false},
+ {n:"Pihlajalinna Sodankylä (Kasarmintie 10)",h:[[8,16],[8,16],[8,16],[8,16],[8,14.5],null,null],v:true}
+];
+// Bussit: days = viikonpäivät 1=ma … 7=su, time "HH:MM", dir "lahtee"|"tulee"
+// Esim: {time:"08:15",dir:"lahtee",line:"Rovaniemi",days:[1,2,3,4,5]}
+const BUSES=[];
+const BUS_LINK="https://www.matkahuolto.fi/";
+/* ================================ */
+
+const PD=["Ma","Ti","Ke","To","Pe","La","Su"];
+function now(){const p=new Intl.DateTimeFormat("fi-FI",{timeZone:"Europe/Helsinki",hour:"numeric",minute:"numeric",weekday:"short",hourCycle:"h23"}).formatToParts(new Date());
+ const g=t=>p.find(x=>x.type===t).value;const wd={"ma":0,"ti":1,"ke":2,"to":3,"pe":4,"la":5,"su":6}[g("weekday").toLowerCase().replace(".","")];
+ return{wd,h:+g("hour")+ +g("minute")/60,hh:g("hour").padStart(2,"0")+":"+g("minute").padStart(2,"0")}}
+const fmt=x=>{const h=Math.floor(x),m=Math.round((x-h)*60);return h+(m?"."+String(m).padStart(2,"0"):"")};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function clock(){const d=new Date();document.getElementById("clock").textContent=
+ d.toLocaleDateString("fi-FI",{timeZone:"Europe/Helsinki",weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · klo "+
+ d.toLocaleTimeString("fi-FI",{timeZone:"Europe/Helsinki",hour:"2-digit",minute:"2-digit"})}
+
+function hoursList(list,id){const t=now();
+ document.getElementById(id).innerHTML=list.map(s=>{const today=s.h&&s.h[t.wd];const open=today&&t.h>=today[0]&&t.h<today[1];
+  const rows=s.h?s.h.map((x,i)=>`<tr class="${i==t.wd?"today":""}"><td>${PD[i]}</td><td>${x?fmt(x[0])+" – "+fmt(x[1]):"Suljettu"}</td></tr>`).join(""):"";
+  const L=s.l,ln=L&&L.d.includes(t.wd+1)?(L.t?(t.h>=L.t[0]&&t.h<L.t[1]?"🟢 Lounas nyt ":"🍴 Lounas ")+fmt(L.t[0])+"–"+fmt(L.t[1]):"🍴 Lounasaika: tarkista"):"";
+  const lw=L&&L.t?`<tr><td>🍴</td><td>Lounas ${L.d.map(d=>PD[d-1]).join(", ")} ${fmt(L.t[0])}–${fmt(L.t[1])}</td></tr>`:"";
+  const st=s.h?`<span class="badge ${open?"open":"closed"}">${open?"Auki":"Kiinni"}</span>`:"";
+  return `<div class="item"><details><summary><b>${s.i?s.i+" ":""}${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:esc(s.n)}</b>
+   ${st}${s.v?"":'<span class="badge chk">tarkista</span>'}
+   <div class="m">${s.h?"Tänään: "+(today?fmt(today[0])+" – "+fmt(today[1]):"suljettu"):"Aukioloaika: tarkista"}${s.t?" · ☎ "+esc(s.t):""}${s.h?" · viikon ajat ▾":""}</div>
+   ${ln?`<div class="lunch">${ln}</div>`:""}${s.note?`<div class="m">${esc(s.note)}</div>`:""}</summary>${rows||lw?`<table>${rows}${lw}</table>`:""}</details></div>`}).join("")}
+
+let EV=EVENTS.slice(),ACT=new Set();
+async function loadEvents(){try{const r=await fetch("events.json?"+Date.now());if(r.ok){const j=await r.json();if(Array.isArray(j))EV=EV.concat(j)}}catch(e){}events()}
+function events(){const ymd=d=>d.toISOString().slice(0,10),n=new Date(),today=ymd(n),lim=ymd(new Date(n.getTime()+28*864e5));
+ const used=new Set(EV.map(e=>e.cat||"muu"));
+ document.getElementById("chips").innerHTML=Object.keys(CATS).filter(k=>used.has(k)).map(k=>`<button class="chip ${ACT.has(k)?"on":""}" data-k="${k}">${CATS[k][0]} ${CATS[k][1]}</button>`).join("");
+ document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ACT.has(b.dataset.k)?ACT.delete(b.dataset.k):ACT.add(b.dataset.k);events()});
+ const L=EV.filter(e=>e.d<=lim&&(e.e||e.d)>=today&&(!ACT.size||ACT.has(e.cat||"muu"))).sort((a,b)=>a.d.localeCompare(b.d)||(a.t||"").localeCompare(b.t||""));
+ const f=x=>{const d=new Date(x+"T12:00:00");return d.getDate()+"."+(d.getMonth()+1)+"."};
+ document.getElementById("events").innerHTML=(L.length?L.map(e=>{const c=CATS[e.cat||"muu"]||CATS.muu,lbl=e.e&&e.e!==e.d?(e.d<today?"Käynnissä":f(e.d)):f(e.d);
+  return `<div class="item ev"><span class="date">${lbl}</span><div><b>${c[0]} ${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`:esc(e.title)}</b><div class="m">${e.t?"klo "+esc(e.t)+" · ":""}📍 ${esc(e.place||"")}${e.e&&e.e!==e.d?" · asti "+f(e.e):""}${e.note?" · "+esc(e.note):""}</div></div></div>`}).join(""):'<div class="empty">Ei tapahtumia tällä suodatuksella.</div>')+
+  '<div style="margin-top:8px">'+EV_LINKS.map(l=>`<a class="btn" style="margin-right:6px" target="_blank" rel="noopener" href="${l[1]}">${l[0]}</a>`).join("")+'</div>'}
+
+function buses(){const t=now(),day=t.wd+1;
+ const L=BUSES.filter(b=>b.days.includes(day)&&b.time>=t.hh).sort((a,b)=>a.time.localeCompare(b.time));
+ document.getElementById("buses").innerHTML=(BUSES.length?(L.length?L.map(b=>`<div class="item"><b>${b.time}</b> ${b.dir=="lahtee"?"⬆️ Lähtee":"⬇️ Saapuu"} – ${esc(b.line)}</div>`).join(""):'<div class="empty">Ei enää busseja tänään.</div>'):
+  '<div class="empty">Aikataulut eivät ole vielä mukana. Lisää ne BUSES-listaan tiedostossa.</div>')+
+  `<a class="btn" target="_blank" rel="noopener" href="${BUS_LINK}">Hae aikataulut Matkahuollosta</a>`}
+
+async function news(){const el=document.getElementById("news");const rss=u=>fetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(u)).then(r=>r.json()).then(r=>r.items||[]);
+ const P=d=>new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d)?d:d.replace(" ","T")+"Z");
+ const S=[
+  ["Kunta","#1d4e89",fetch("https://www.sodankyla.fi/wp-json/wp/v2/posts?per_page=6&_fields=title,link,date").then(r=>r.json()).then(a=>a.map(p=>({t:p.title.rendered,l:p.link,d:P(p.date)})))],
+  ["Sompio","#b45309",rss("https://www.sompio.fi/feed").then(a=>a.map(i=>({t:i.title,l:i.link,d:P(i.pubDate)})))],
+  ["Uutiset","#2a9d8f",rss("https://news.google.com/rss/search?q=Sodankylä&hl=fi&gl=FI&ceid=FI:fi").then(a=>a.map(i=>({t:i.title.replace(/ - [^-]*$/,""),l:i.link,d:P(i.pubDate),x:i.title.split(" - ").pop()})))]];
+ const R=await Promise.allSettled(S.map(x=>x[2]));let all=[];
+ R.forEach((r,i)=>{if(r.status=="fulfilled")r.value.slice(0,6).forEach(o=>all.push({...o,s:S[i][0],c:S[i][1]}))});
+ const seen=new Set();all=all.filter(o=>{const k=o.t.toLowerCase().slice(0,40);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>b.d-a.d).slice(0,12);
+ const d=document.createElement("textarea");const dec=h=>{d.innerHTML=h;return d.value};
+ el.innerHTML=all.length?all.map(o=>`<div class="item"><span class="src" style="background:${o.c}">${o.s}</span><a href="${esc(o.l)}" target="_blank" rel="noopener">${esc(dec(o.t))}</a><div class="m">${o.x?esc(o.x)+" · ":""}${o.d.toLocaleDateString("fi-FI")}</div></div>`).join(""):
+  '<div class="empty">Uutisten haku ei onnistunut.</div>';
+ el.innerHTML+='<a class="btn" target="_blank" rel="noopener" href="https://www.sompio.fi/">sompio.fi</a> <a class="btn" target="_blank" rel="noopener" href="https://www.sodankyla.fi/ajankohtaista/">Kunnan tiedotteet</a>'}
+
+clock();setInterval(clock,30000);loadEvents();buses();news();
+const HL=()=>{hoursList(SHOPS,"shops");hoursList(HEALTH,"health");hoursList(FOOD,"food")};HL();
+setInterval(()=>{HL();buses()},60000);
+</script>
+</body>
+</html>
