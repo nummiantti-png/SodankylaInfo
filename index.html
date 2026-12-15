@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sodankylä Info</title>
-<style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>#map{height:480px;border-radius:12px;z-index:0}.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}.pin span{transform:rotate(45deg);font-size:15px}.leaflet-popup-content{font-family:system-ui,sans-serif;font-size:.85rem}
 :root{--bg:#eef3f8;--card:#fff;--tx:#1b2733;--mut:#64748b;--ln:#e2e8f0;--ok:#16a34a;--no:#dc2626}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1620;--card:#172230;--tx:#e6edf5;--mut:#93a4b8;--ln:#27384b}}
 *{box-sizing:border-box}
@@ -45,13 +46,15 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:0 14px 24px}
   <section class="card wide" style="--c:#e76f51"><h2><span class="ic">🎉</span>Tapahtumat – seuraavat 4 viikkoa</h2><div class="body"><div class="chips" id="chips"></div></div><div class="body" id="events"></div></section>
   <section class="card" style="--c:#2a9d8f"><h2><span class="ic">📰</span>Tuoreimmat uutiset</h2><div class="body" id="news"><div class="empty">Ladataan…</div></div></section>
   <section class="card" style="--c:#e9a100"><h2><span class="ic">🚌</span>Bussit tänään</h2><div class="body" id="buses"></div></section>
-  <section class="card" style="--c:#3b82f6"><h2><span class="ic">🛒</span>Kaupat ja palvelut</h2><div class="body" id="shops"></div></section>
+  <section class="card" style="--c:#3b82f6"><h2><span class="ic">🛒</span>Kaupat</h2><div class="body" id="shops"></div></section>
+  <section class="card" style="--c:#0ea5a4"><h2><span class="ic">🔧</span>Palvelut</h2><div class="body" id="services"></div></section>
   <section class="card wide" style="--c:#f97316"><h2><span class="ic">🍽️</span>Lounas, ravintolat ja kahvilat</h2><div class="body" id="food"></div></section>
   <section class="card" style="--c:#d946ef"><h2><span class="ic">🏥</span>Terveysasemat ja päivystys</h2><div class="body" id="health"></div></section>
-  <section class="card" style="--c:#0ea5a4"><h2><span class="ic">🔧</span>Palvelut</h2><div class="body" id="services"></div></section>
+  <section class="card wide" style="--c:#0f766e"><h2><span class="ic">🗺️</span>Kartta – yritykset ja palvelut</h2><div class="body"><div class="chips" id="legend"></div><div id="map"></div><div class="m" id="mapnote">Kartta täydentyy hetken kuluessa…</div></div></section>
 </main>
 <footer>Aukiolo- ja aikataulutiedot voivat muuttua (pyhät, poikkeusajat). Tarkista oranssilla "tarkista"-merkityt tiedot palvelun omilta sivuilta.</footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 /* ====== MUOKATTAVAT TIEDOT ====== */
 // Tapahtumat: d = alkupäivä "YYYY-MM-DD", e = loppupäivä (valinn.), t = kellonaika, cat = kirppis|myyjaiset|esitys|konsertti|ulkoilma|kirkko|elokuva|nayttely|muu
@@ -175,9 +178,37 @@ async function news(){const el=document.getElementById("news");const rss=u=>fetc
   '<div class="empty">Uutisten haku ei onnistunut.</div>';
  el.innerHTML+='<a class="btn" target="_blank" rel="noopener" href="https://www.sompio.fi/">sompio.fi</a> <a class="btn" target="_blank" rel="noopener" href="https://www.sodankyla.fi/ajankohtaista/">Kunnan tiedotteet</a>'}
 
+
+/* ====== KARTTA ====== */
+const BUSST={i:"🚌",n:"Sodankylän linja-autoasema",a:"Sodankylän linja-autoasema",h:null,v:true};
+const MAPSETS=[["Kaupat","#3b82f6",SHOPS],["Palvelut","#0ea5a4",SERVICES],["Ravintolat ja kahvilat","#f97316",FOOD],["Terveys","#d946ef",HEALTH],["Bussit","#e9a100",[BUSST]]];
+function gq(x){if(x.a)return x.a;const m=x.n.match(/\(([^)]*\d[^)]*)\)/);return m?m[1]+", Sodankylä":x.n.replace(/\s*\(.*?\)/g,"")+(/sodankyl/i.test(x.n)?"":" Sodankylä")}
+async function geo(q){let c={};try{c=JSON.parse(localStorage.getItem("geo1")||"{}")}catch(e){}
+ if(c[q])return c[q];
+ try{await new Promise(r=>setTimeout(r,1100));
+  const r=await (await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fi&viewbox=26.2,67.55,27.0,67.3&bounded=1&q="+encodeURIComponent(q))).json();
+  if(r[0]){const p=[+r[0].lat,+r[0].lon];c[q]=p;try{localStorage.setItem("geo1",JSON.stringify(c))}catch(e){}return p}}catch(e){}
+ return null}
+function popup(x,sec){const t=now(),td=x.h&&x.h[t.wd],open=td&&t.h>=td[0]&&t.h<td[1];
+ const more=x.url||"https://www.google.com/search?q="+encodeURIComponent(x.n.replace(/\s*\(.*?\)/g,"")+" Sodankylä");
+ return `<b>${x.i?x.i+" ":""}${esc(x.n)}</b><br><span style="color:#64748b">${sec}</span><br>`+
+  (x.h?`<span class="badge ${open?"open":"closed"}" style="margin:3px 0 0">${open?"Auki":"Kiinni"}</span> Tänään: ${td?fmt(td[0])+" – "+fmt(td[1]):"suljettu"}<br>`:"Aukioloaika: tarkista<br>")+
+  (x.l&&x.l.t?`🍴 Lounas ${fmt(x.l.t[0])}–${fmt(x.l.t[1])}<br>`:"")+(x.t?`☎ ${esc(x.t)}<br>`:"")+(x.note?esc(x.note)+"<br>":"")+
+  `<a href="${esc(more)}" target="_blank" rel="noopener">Lisätietoja →</a>`}
+async function initMap(){const el=document.getElementById("map");if(!window.L){el.innerHTML='<div class="empty">Karttaa ei voitu ladata.</div>';return}
+ const map=L.map("map").setView([67.4167,26.5895],14);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+ document.getElementById("legend").innerHTML=MAPSETS.map(m=>`<span class="chip on" style="background:${m[1]};border-color:${m[1]};cursor:default">${m[0]}</span>`).join("");
+ const used={},miss=[];let n=0;
+ for(const [sec,col,list] of MAPSETS)for(const x of list){
+  const p=await geo(gq(x));if(!p){miss.push(x);continue}
+  const k=p.join(),d=used[k]=(used[k]||0)+1,off=(d-1)*0.00018;
+  L.marker([p[0]+off,p[1]+off],{icon:L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28],html:`<div class="pin" style="background:${col}"><span>${x.i||"📍"}</span></div>`})}).addTo(map).bindPopup(popup(x,sec));n++;
+  document.getElementById("mapnote").textContent=n+" paikkaa kartalla"+(miss.length?"…":"")}
+ document.getElementById("mapnote").innerHTML=n+" paikkaa kartalla. Napauta merkkiä nähdäksesi tiedot."+(miss.length?" Sijaintia ei löytynyt: "+miss.map(x=>`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(gq(x))}">${esc(x.n)}</a>`).join(", ")+".":"")}
 clock();setInterval(clock,30000);loadEvents();buses();news();
 const HL=()=>{hoursList(SHOPS,"shops");hoursList(HEALTH,"health");hoursList(FOOD,"food");hoursList(SERVICES,"services")};HL();
-setInterval(()=>{HL();buses()},60000);
+setInterval(()=>{HL();buses()},60000);initMap();
 </script>
 </body>
 </html>
