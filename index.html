@@ -72,8 +72,8 @@ const FOOD=[
  {i:"🍽️",n:"Hotel Sodankylä – ravintola (Lapintie 21)",h:null,l:{d:[1,2,3,4,5,6,7],t:null},v:false,note:"Lounas ja illallinen avoinna talvikaudella 12.12.2026–13.3.2027",url:"https://sodankylahotel.fi/en/winter-season-dining/"},
  {i:"🍸",n:"Hotel Sodankylä Lobby Bar",h:[[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5]],l:null,v:true},
  {i:"🍲",n:"Ravintola RuusuSuola",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
- {i:"⛽",n:"Neste Alatalo (lounas)",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
- {i:"🥘",n:"Niesta Catering (lounas)",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
+ {i:"⛽",n:"Neste Alatalo (lounas)",a:"Ranniotie 10, 99600 Sodankylä",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
+ {i:"🥘",n:"Niesta Catering (lounas)",a:"Kansanopistontie 7, 99600 Sodankylä",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
  {i:"🛋️",n:"Olohuone Tähti (Jäämerentie 11 B)",h:[null,[14,21],[14,21],[14,21],[14,24],[14,24],null],l:null,v:true,t:"050 434 8408"}
 ];
 // Aukiolot: h = [ma,ti,ke,to,pe,la,su], kukin [alku,loppu] tai null (kiinni). v:false = ei vahvistettu
@@ -96,10 +96,13 @@ const HEALTH=[
 // Palvelut: h = aukioloajat (null = ei tiedossa)
 const SERVICES=[
  {i:"🔧",n:"K-Rauta Sodankylä (Sumatie 2)",h:[[8,17],[8,17],[8,17],[8,17],[8,17],[9,14],null],v:true,t:"010 346 6260",note:"Kesällä (25.5.–31.7.) ma–pe 8–18, la 9–16",url:"https://www.k-rauta.fi/myymalat/sodankyla"},
- {i:"🧺",n:"Lapin Pesupalvelu",h:null,v:false,url:"https://lapinpesupalvelu.fi"},
+ {i:"⛽",n:"Neste Mokko (Lompolontie 2)",a:"Lompolontie 2, 99600 Sodankylä",h:null,v:false,url:"https://www.google.com/search?q=Neste+Mokko+Sodankyl%C3%A4"},
+ {i:"⛽",n:"Neste Alatalo (Ranniotie 10)",a:"Ranniotie 10, 99600 Sodankylä",h:null,v:false,nomap:true,note:"Lounas: ks. ravintolat",url:"https://www.google.com/search?q=Neste+Alatalo+Sodankyl%C3%A4"},
+ {i:"🚗",n:"SEO Sodankylä (Rovaniementie 3)",a:"Rovaniementie 3, 99600 Sodankylä",h:null,v:false,url:"https://www.google.com/search?q=SEO+Sodankyl%C3%A4+Rovaniementie+3"},
+ {i:"🧺",n:"Lapin Pesupalvelu (Väylätie 1)",a:"Väylätie 1, 99600 Sodankylä",h:null,v:false,url:"https://lapinpesupalvelu.fi"},
  {i:"🛠️",n:"Simonen",h:null,v:false,url:"https://www.google.com/search?q=Simonen+Sodankyl%C3%A4"},
- {i:"🏍️",n:"Arctic Powersports",h:null,v:false,url:"https://www.google.com/search?q=Arctic+Powersports+Sodankyl%C3%A4"},
- {i:"🧰",n:"Jasimo.net (Janne Simontaival)",h:null,v:false,url:"https://jasimo.net"}
+ {i:"🏍️",n:"Arctic Powersports (Ratsutie 1)",a:"Ratsutie 1, 99600 Sodankylä",h:null,v:false,url:"https://www.google.com/search?q=Arctic+Powersports+Sodankyl%C3%A4"},
+ {i:"🧰",n:"TMI Janne Simontaival – Jasimo (Suomustie 1)",a:"Suomustie 1, 99600 Sodankylä",h:null,v:false,url:"https://jasimo.net"}
 ];
 // Bussit: dir "tulee" (saapuu Sodankylään) / "lahtee"; days 1=ma … 7=su; v=false → tarkista
 const D5=[1,2,3,4,5];
@@ -200,7 +203,7 @@ async function initMap(){const el=document.getElementById("map");if(!window.L){e
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
  document.getElementById("legend").innerHTML=MAPSETS.map(m=>`<span class="chip on" style="background:${m[1]};border-color:${m[1]};cursor:default">${m[0]}</span>`).join("");
  const used={},miss=[];let n=0;
- for(const [sec,col,list] of MAPSETS)for(const x of list){
+ for(const [sec,col,list] of MAPSETS)for(const x of list){if(x.nomap)continue;
   const p=await geo(gq(x));if(!p){miss.push(x);continue}
   const k=p.join(),d=used[k]=(used[k]||0)+1,off=(d-1)*0.00018;
   L.marker([p[0]+off,p[1]+off],{icon:L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28],html:`<div class="pin" style="background:${col}"><span>${x.i||"📍"}</span></div>`})}).addTo(map).bindPopup(popup(x,sec));n++;
