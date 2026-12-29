@@ -49,7 +49,7 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:0 14px 24px}
   <section class="card" style="--c:#3b82f6"><h2><span class="ic">🛒</span>Kaupat</h2><div class="body" id="shops"></div></section>
   <section class="card" style="--c:#0ea5a4"><h2><span class="ic">🔧</span>Palvelut</h2><div class="body" id="services"></div></section>
   <section class="card wide" style="--c:#f97316"><h2><span class="ic">🍽️</span>Lounas, ravintolat ja kahvilat</h2><div class="body" id="food"></div></section>
-  <section class="card" style="--c:#d946ef"><h2><span class="ic">🏥</span>Terveysasemat ja päivystys</h2><div class="body" id="health"></div></section>
+  <section class="card" style="--c:#d946ef"><h2><span class="ic">🏥</span>Terveydenhoito</h2><div class="body" id="health"></div></section>
   <section class="card wide" style="--c:#0f766e"><h2><span class="ic">🗺️</span>Kartta – yritykset ja palvelut</h2><div class="body"><div class="chips" id="legend"></div><div id="map"></div><div class="m" id="mapnote">Kartta täydentyy hetken kuluessa…</div></div></section>
 </main>
 <footer>Aukiolo- ja aikataulutiedot voivat muuttua (pyhät, poikkeusajat). Tarkista oranssilla "tarkista"-merkityt tiedot palvelun omilta sivuilta.</footer>
@@ -69,39 +69,42 @@ const EV_LINKS=[["Tapahtumien Lappi","https://www.tapahtumienlappi.fi/fi-FI/topi
 // Ravintolat: h = aukioloajat (null = ei tiedossa), l = lounas {d:[päivät 1=ma..7=su], t:[alku,loppu]} tai null, v = vahvistettu
 const ALL=[[8,21],[8,21],[8,21],[8,21],[8,21],[8,21],[8,21]];
 const FOOD=[
- {i:"🍽️",n:"Hotel Sodankylä – ravintola (Lapintie 21)",h:null,l:{d:[1,2,3,4,5,6,7],t:null},v:false,note:"Lounas ja illallinen avoinna talvikaudella 12.12.2026–13.3.2027",url:"https://sodankylahotel.fi/en/winter-season-dining/"},
- {i:"🍸",n:"Hotel Sodankylä Lobby Bar",h:[[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5]],l:null,v:true},
- {i:"🍲",n:"Ravintola RuusuSuola",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
- {i:"⛽",n:"Neste Alatalo (lounas)",a:"Ranniotie 10, 99600 Sodankylä",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
- {i:"🥘",n:"Niesta Catering (lounas)",a:"Kansanopistontie 7, 99600 Sodankylä",h:null,l:{d:[1,2,3,4,5],t:null},v:false},
- {i:"🛋️",n:"Olohuone Tähti (Jäämerentie 11 B)",h:[null,[14,21],[14,21],[14,21],[14,24],[14,24],null],l:null,v:true,t:"050 434 8408"}
+ {i:"🍽️",n:"Hotel Sodankylä – ravintola Kievari (Lapintie 21)",a:"Lapintie 21, 99600 Sodankylä",h:null,l:{d:[1,2,3,4,5,6,7],t:[12,15]},v:false,t:"010 230 5200",note:"Lounas 12–15 ja illallinen 18–21 talvikaudella 12.12.2026–13.3.2027",url:"https://sodankylahotel.fi/en/winter-season-dining/"},
+ {i:"🍸",n:"Hotel Sodankylä Lobby Bar",a:"Lapintie 21, 99600 Sodankylä",h:[[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5],[9,21.5]],l:null,v:true,url:"https://www.sodankylahotel.fi/barkrouvi"},
+ {i:"☕",n:"Kahvila Smak (Jäämerentie 14)",a:"Jäämerentie 14, 99600 Sodankylä",h:[[10,16],[10,16],[10,16],[10,16],[10,16],[10,15],null],l:{d:[1,2,3,4,5,6],t:null},v:false,t:"010 299 3470",note:"Vaihtuva päivän lounas, lounasaika: tarkista. Poikkeukset Facebookissa ja Instagramissa",url:"https://visitsodankyla.fi/en/restaurants-cafes"},
+ {i:"🍲",n:"Ravintola RuusuSuola",h:null,l:{d:[1,2,3,4,5],t:null},v:false,t:"020 710 7790",url:"https://visitsodankyla.fi/en/restaurants-cafes"},
+ {i:"⛽",n:"Neste Alatalo (lounas)",a:"Ranniotie 10, 99600 Sodankylä",h:null,l:{d:[1,2,3,4,5],t:null},v:false,url:"https://www.neste.fi"},
+ {i:"🥘",n:"Niesta Catering (lounas)",a:"Kansanopistontie 7, 99600 Sodankylä",h:null,l:{d:[1,2,3,4,5],t:null},v:false,url:"https://visitsodankyla.fi/en/restaurants-cafes"},
+ {i:"🛋️",n:"Olohuone Tähti (Jäämerentie 11 B)",h:[null,[14,21],[14,21],[14,21],[14,24],[14,24],null],l:null,v:true,t:"050 434 8408",url:"https://www.olohuonetahti.fi"}
 ];
 // Aukiolot: h = [ma,ti,ke,to,pe,la,su], kukin [alku,loppu] tai null (kiinni). v:false = ei vahvistettu
 const A=[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]];
 const SHOPS=[
- {n:"S-market Sodankylä (Jäämerentie 8)",h:[[7,22],[7,22],[7,22],[7,22],[7,22],[7,22],[9,22]],v:false},
- {n:"K-Supermarket Sodankylä",h:[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]],v:false},
- {n:"Lidl Sodankylä",h:[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]],v:false},
+ {n:"S-market Sodankylä (Jäämerentie 8)",h:[[7,22],[7,22],[7,22],[7,22],[7,22],[7,22],[9,22]],v:false,t:"044 788 4961",url:"https://www.arina.fi"},
+ {n:"K-Supermarket Pohjantähti (Haastajantie 1)",a:"Haastajantie 1, 99600 Sodankylä",h:[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]],v:false,url:"https://www.k-ruoka.fi"},
+ {n:"Lidl Sodankylä",h:[[7,21],[7,21],[7,21],[7,21],[7,21],[7,21],[10,21]],v:false,url:"https://www.lidl.fi"},
  {n:"Tokmanni Sodankylä",h:null,v:false,url:"https://www.tokmanni.fi/myymalat"},
- {n:"Alko Sodankylä",h:[[10,18],[10,18],[10,18],[10,18],[10,18],[10,16],null],v:false},
- {n:"Sodankylän apteekki",h:[[9,17],[9,17],[9,17],[9,17],[9,17],null,null],v:false}
+ {n:"Alko Sodankylä",a:"Haastajantie 1, 99600 Sodankylä",h:[[10,18],[10,18],[10,18],[10,18],[10,18],[10,16],null],v:false,note:"K-Supermarket Pohjantähden vieressä",url:"https://www.alko.fi/myymalat-palvelut"}
 ];
 const HEALTH=[
- {n:"Sopukan akuuttiklinikka (Karistamontie 4)",h:[[8,21],[8,21],[8,21],[8,21],[8,21],[8,21],[8,21]],v:true,t:"016 860 4840"},
- {n:"Sodankylän terveysasema (vastaanotto)",h:[[8,16],[8,16],[8,16],[8,16],[8,16],null,null],v:false},
- {n:"Pihlajalinna Sodankylä (Kasarmintie 10)",h:[[8,16],[8,16],[8,16],[8,16],[8,14.5],null,null],v:true}
+ {n:"Sopukan akuuttiklinikka (Karistamontie 4)",h:[[8,21],[8,21],[8,21],[8,21],[8,21],[8,21],[8,21]],v:true,t:"016 860 4840",url:"https://www.sodankyla.fi/en/health-care-and-social-services/urgent-care-and-emergency-services/"},
+ {n:"Sodankylän terveysasema (Karistamontie 4)",a:"Karistamontie 4, 99600 Sodankylä",h:[[8,16],[8,16],[8,16],[8,16],[8,16],null,null],v:false,url:"https://www.sodankyla.fi/en/health-care-and-social-services/urgent-care-and-emergency-services/"},
+ {n:"Pihlajalinna Sodankylä (Kasarmintie 10)",h:[[8,16],[8,16],[8,16],[8,16],[8,14.5],null,null],v:true,url:"https://www.pihlajalinna.fi"},
+ {n:"Mehiläinen Sodankylä (Jäämerentie 6)",a:"Jäämerentie 6, 99600 Sodankylä",h:null,v:false,url:"https://www.mehilainen.fi/en/locations/mehilainen-sodankyla"},
+ {n:"Terveystalo Sodankylä",a:"Terveystalo Sodankylä",h:null,v:false,url:"https://www.terveystalo.com"},
+ {n:"Sodankylän apteekki (Jäämerentie 13)",a:"Jäämerentie 13, 99600 Sodankylä",h:[[9,17],[9,17],[9,17],[9,17],[9,17],null,null],v:false,url:"https://www.sodankylanapteekki.fi"}
 ];
 // Bussit: days = viikonpäivät 1=ma … 7=su, time "HH:MM", dir "lahtee"|"tulee"
 // Esim: {time:"08:15",dir:"lahtee",line:"Rovaniemi",days:[1,2,3,4,5]}
 // Palvelut: h = aukioloajat (null = ei tiedossa)
 const SERVICES=[
  {i:"🔧",n:"K-Rauta Sodankylä (Sumatie 2)",h:[[8,17],[8,17],[8,17],[8,17],[8,17],[9,14],null],v:true,t:"010 346 6260",note:"Kesällä (25.5.–31.7.) ma–pe 8–18, la 9–16",url:"https://www.k-rauta.fi/myymalat/sodankyla"},
- {i:"⛽",n:"Neste Mokko (Lompolontie 2)",a:"Lompolontie 2, 99600 Sodankylä",h:null,v:false,url:"https://www.google.com/search?q=Neste+Mokko+Sodankyl%C3%A4"},
- {i:"⛽",n:"Neste Alatalo (Ranniotie 10)",a:"Ranniotie 10, 99600 Sodankylä",h:null,v:false,nomap:true,note:"Lounas: ks. ravintolat",url:"https://www.google.com/search?q=Neste+Alatalo+Sodankyl%C3%A4"},
- {i:"🚗",n:"SEO Sodankylä (Rovaniementie 3)",a:"Rovaniementie 3, 99600 Sodankylä",h:null,v:false,url:"https://www.google.com/search?q=SEO+Sodankyl%C3%A4+Rovaniementie+3"},
+ {i:"⛽",n:"Neste Mokko (Lompolontie 2)",a:"Lompolontie 2, 99600 Sodankylä",h:null,v:false,t:"040 020 8118",note:"Ma–ti 6.30–21. Kotipizza, sähköauton lataus",url:"https://www.nestemokko.fi"},
+ {i:"⛽",n:"Neste Alatalo (Ranniotie 10)",a:"Ranniotie 10, 99600 Sodankylä",h:null,v:false,nomap:true,note:"Lounas: ks. ravintolat",url:"https://www.neste.fi"},
+ {i:"🚗",n:"SEO Sodankylä (Rovaniementie 3)",a:"Rovaniementie 3, 99600 Sodankylä",h:null,v:false,note:"Autovuokraus, sähköauton lataus",url:"https://www.seo.fi"},
  {i:"🧺",n:"Lapin Pesupalvelu (Väylätie 1)",a:"Väylätie 1, 99600 Sodankylä",h:null,v:false,url:"https://lapinpesupalvelu.fi"},
- {i:"🛠️",n:"Simonen",h:null,v:false,url:"https://www.google.com/search?q=Simonen+Sodankyl%C3%A4"},
- {i:"🏍️",n:"Arctic Powersports (Ratsutie 1)",a:"Ratsutie 1, 99600 Sodankylä",h:null,v:false,url:"https://www.google.com/search?q=Arctic+Powersports+Sodankyl%C3%A4"},
+ {i:"🛠️",n:"Simonen (Sompiontie 1)",a:"Sompiontie 1, 99600 Sodankylä",h:null,v:false,t:"020 734 2390",note:"Väri, rauta ja urheilu",url:"https://www.simonen.fi"},
+ {i:"🏍️",n:"Arctic Powersports (Ratsutie 1)",a:"Ratsutie 1, 99600 Sodankylä",h:null,v:false,url:"https://arcticpowersports.fi/"},
  {i:"🧰",n:"TMI Janne Simontaival – Jasimo (Suomustie 1)",a:"Suomustie 1, 99600 Sodankylä",h:null,v:false,url:"https://jasimo.net"}
 ];
 // Bussit: dir "tulee" (saapuu Sodankylään) / "lahtee"; days 1=ma … 7=su; v=false → tarkista
